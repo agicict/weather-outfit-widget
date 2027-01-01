@@ -4,6 +4,33 @@
 
 An Android home screen widget that shows what to wear today as a garment on a hanger, based on the weather and fine dust. The widget's on-screen text is Korean.
 
+**[How to install](#install)**
+
+## Install
+
+There is no APK. A widget made with Claude [can't be shared directly](https://support.claude.com/en/articles/18999073-make-your-own-home-screen-widgets-with-claude-for-android), so you ask Claude to make your own copy from this code.
+
+**You need**
+
+- A Claude Pro, Max or Ultra plan (home screen widgets are in beta)
+- Android 12 or later, the latest Claude app, and Android System WebView 140 or later
+
+**Steps**
+
+1. Download [`widget.js`](widget.js) and [`widget.json`](widget.json): open each file and use **Download raw file**.
+2. In the Claude app, start a new chat (not incognito). The newest Opus or Sonnet model works best.
+3. Attach both files and send this message with your city:
+
+   ```
+   Make me an Android home screen widget from the attached widget.js and widget.json. Keep the design and rules as they are. My city: Busan
+   ```
+
+4. On the widget card, tap **Allow** if asked, pick a size, tap **Add to home screen**, and confirm.
+
+To add it again later: touch and hold the home screen → **Widgets** → **Claude** → choose a size → pick this widget.
+
+> These steps have not been tested from a second account. Claude builds the widget again from the code, so the result may differ slightly. If the app does not accept the `.js` file, rename it to `widget.js.txt`.
+
 ## How it looks
 
 <table>
@@ -83,7 +110,7 @@ Based on the *feels-like* temperature, using the average of the 3 coldest hours 
 ## Usage
 
 - This is source code for the Claude Android app's widget runtime. It is **not** a standalone Android app and does not build into an APK.
-- The location is set to Seoul City Hall. To change it, edit `PLACE` in `widget.js`.
+- The location is set to Seoul City Hall. To change it, tell Claude your city when you install it, or edit `PLACE` in `widget.js`.
 - Text and thresholds are in `WORDS`, `LIMITS` and `TIMES` in `widget.js`.
 
 | File | Content |
