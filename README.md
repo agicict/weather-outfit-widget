@@ -18,11 +18,12 @@ An Android home screen widget that shows what to wear today as a garment on a ha
 <td align="center" valign="top"><img src="docs/images/snow.png" width="240" alt="Snow from 11:00: coat, scarf, beanie"><br><sub>Snow from 11:00: coat, scarf, beanie</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top"><img src="docs/images/mixed.png" width="240" alt="Rain and snow: drops and flakes"><br><sub>Rain and snow: drops and flakes</sub></td>
 <td align="center" valign="top"><img src="docs/images/dust.png" width="240" alt="Bad fine dust: gas mask, red readings"><br><sub>Bad fine dust: gas mask, red readings</sub></td>
 <td align="center" valign="top"><img src="docs/images/windy.png" width="240" alt="Strong wind (7°C): coat, scarf"><br><sub>Strong wind (7°C): coat, scarf</sub></td>
-<td align="center" valign="top"><img src="docs/images/tomorrow.png" width="240" alt="After 20:00: advice for tomorrow"><br><sub>After 20:00: advice for tomorrow</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top"><img src="docs/images/tomorrow.png" width="240" alt="After 20:00: advice for tomorrow"><br><sub>After 20:00: advice for tomorrow</sub></td>
 <td align="center" valign="top"><img src="docs/images/nodata.png" width="240" alt="No forecast yet: bare hanger"><br><sub>No forecast yet: bare hanger</sub></td>
 </tr>
 </table>
@@ -45,6 +46,16 @@ An Android home screen widget that shows what to wear today as a garment on a ha
 
 **Flat**<br>
 <img src="docs/images/size-flat.png" width="260" alt="Flat">
+
+## Weather effects
+
+| Forecast | Behind the garment |
+|---|---|
+| Rain | Raindrops and rain streaks |
+| Snow | Snowflakes |
+| Both | Raindrops and snowflakes, spread out |
+
+The effects appear with any garment. On a day with both, the text line names only one of them.
 
 ## How the outfit is chosen
 

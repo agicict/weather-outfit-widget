@@ -335,6 +335,50 @@ const EXTRA = {
   },
 };
 
+// Falling snow, behind the clothes: x from the hanger, y below the rail, radius
+const FLAKES = [[-58,63,11],[-63,101,12],[63,54,12],[62,101,10],
+  [-49,84,4],[-46,109,4],[33,11,3],[63,28,4],[60,79,4.5],[41,114,3]];
+function snowfall(c, x, y, s, w, mix) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
+  for (const [at0, fy, r] of FLAKES.filter((_, i) => !mix || (i < 4 ? i === 0 || i === 3 : i % 2 === 0))) {
+    // kept on the card: at most 30% of the radius past an edge
+    const fx = Math.min(Math.max(at0, r * .7 - x / s), (w - x) / s - r * .7);
+    let q = "";
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, at = (d, t, b = a) => `${fx + Math.cos(a) * d + Math.cos(b) * t} ${fy + Math.sin(a) * d + Math.sin(b) * t}`;
+      q += `M${fx} ${fy}L${at(r, 0)}M${at(r * .55, r * .35, a + .8)}L${at(r * .55, 0)}L${at(r * .55, r * .35, a - .8)}`;
+    }
+    line(c, q, "#5E8CC7", r * .36); line(c, q, "#FFFFFF", r * .17);
+  }
+  c.restore();
+}
+
+// Falling rain, behind the clothes: x from the hanger, y below the rail, size
+const DROPS = [[-61,57,7],[-66,99,7.5],[71,47,7],[70,94,7.5]];
+const STREAKS = [[-45,24,11],[-53,75,13],[-69,70,12],[-46,95,11],[40,14,10],[72,16,12],[70,66,13],[47,111,11],[61,117,9]];
+const SLANT = .22;
+function rainfall(c, x, y, s, w, mix) {
+  const held = (at, r) => Math.min(Math.max(at, r * .7 - x / s), (w - x) / s - r * .7);
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
+  for (const [at, fy, n] of STREAKS.filter((_, i) => !mix || i % 2 === 1)) {
+    const fx = held(at, n * SLANT);
+    line(c, `M${fx} ${fy}l${-n * SLANT} ${n}`, "#4E86C4", 2.2);
+  }
+  for (const [at, fy, r] of DROPS.filter((_, i) => !mix || i === 1 || i === 2)) {
+    c.save(); c.translate(held(at, r), fy); c.rotate(SLANT);
+    const q = new Path2D();
+    q.moveTo(0, -2.2 * r);
+    q.bezierCurveTo(.25 * r, -1.5 * r, r, -.75 * r, r, 0);
+    q.arc(0, 0, r, 0, Math.PI);
+    q.bezierCurveTo(-r, -.75 * r, -.25 * r, -1.5 * r, 0, -2.2 * r);
+    fill(c, q, lin(c, -r, -r, r, r, "#BFE0FA", "#5C9BD8"));
+    line(c, q, "#3F74B5", r * .2);
+    line(c, `M${-r * .55} ${-r * .1}Q${-r * .5} ${r * .45} ${-r * .05} ${r * .6}`, "#FFFFFF", r * .22);
+    c.restore();
+  }
+  c.restore();
+}
+
 // The scene: ground, rail, garment and extras in 1 shadow
 function scene(c, w, h, d, o, x, y, s) {
   const cx = o.X(x), mix = wallOf(d);
@@ -344,6 +388,8 @@ function scene(c, w, h, d, o, x, y, s) {
   for (let i = 40; i >= 0; i -= 4) { c.globalAlpha = i ? .24 : 1; c.fillRect(-i, -i, w + 2 * i, h + 2 * i); }
   const dk = a => `rgba(${mix.map(q => Math.round(q * .5))},${a})`, bar = (q, n, ...k) => { c.fillStyle = lin(c, 0, q, 0, q + n, ...k); c.fillRect(-40, q, w + 80, n); };
   bar(y + s, 12 * s, dk(.05), dk(.26), dk(.08), dk(0)); bar(y - 1.8 * s, 3.6 * s, "#8296BA", "#3A4E76", "#1F2D4C");
+  d.snow && snowfall(c, cx, y, s, w, d.rain);
+  d.rain && rainfall(c, cx, y, s, w, d.snow);
   c.layer({ shadowColor: dk(.42), shadowBlur: 7 * s, shadowOffsetX: 4.5 * s, shadowOffsetY: 6 * s }, () => {
     const has = n => d.extras.includes(n), put = (n, q, u = 0) => { c.save(); c.translate(cx + q * o.v * s, y + u * s); c.scale(s, s); (EXTRA[n] || GARMENT[n] || bare)(c, d.main); c.restore(); };
     has("umbrella") && put("umbrella", 55);
@@ -662,7 +708,7 @@ function view(ctx) {
     temp: degrees(ctx, now.temp + (next.temp - now.temp) * (ctx.now - now.at) / HOUR),
     unit: WORDS[ctx.units.temperature === "fahrenheit" ? "fahrenheit" : "celsius"],
     advice: late ? put(WORDS.tomorrow, { advice: WORDS[main] }) : WORDS[main],
-    note: noteOf(ctx, hours, kind, windy), main, extras, dust: dustNow, mask,
+    note: noteOf(ctx, hours, kind, windy), snow: wet.some(r => (kindOf(r) || kind) === "snow"), main, rain: rainy > 0, extras, dust: dustNow, mask,
     // 0 is icy, 1 is hot
     warmth: Math.min(1, Math.max(0, .1 + (felt[0] + high) / 2 * .029)),
     parts: ofDay.filter(r => WORDS.parts[r.hour]).map(r => ({ t: WORDS.parts[r.hour], temp: degrees(ctx, r.temp) })),

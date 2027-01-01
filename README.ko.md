@@ -18,11 +18,12 @@
 <td align="center" valign="top"><img src="docs/images/snow.png" width="240" alt="11시부터 눈: 코트 · 목도리 · 비니"><br><sub>11시부터 눈: 코트 · 목도리 · 비니</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top"><img src="docs/images/mixed.png" width="240" alt="비와 눈: 빗방울 · 눈송이"><br><sub>비와 눈: 빗방울 · 눈송이</sub></td>
 <td align="center" valign="top"><img src="docs/images/dust.png" width="240" alt="미세먼지 나쁨: 방독면 · 빨간 수치"><br><sub>미세먼지 나쁨: 방독면 · 빨간 수치</sub></td>
 <td align="center" valign="top"><img src="docs/images/windy.png" width="240" alt="강풍 (7°C): 코트 · 목도리"><br><sub>강풍 (7°C): 코트 · 목도리</sub></td>
-<td align="center" valign="top"><img src="docs/images/tomorrow.png" width="240" alt="20시 이후: 내일 옷차림 안내"><br><sub>20시 이후: 내일 옷차림 안내</sub></td>
 </tr>
 <tr>
+<td align="center" valign="top"><img src="docs/images/tomorrow.png" width="240" alt="20시 이후: 내일 옷차림 안내"><br><sub>20시 이후: 내일 옷차림 안내</sub></td>
 <td align="center" valign="top"><img src="docs/images/nodata.png" width="240" alt="예보 수신 전: 빈 옷걸이"><br><sub>예보 수신 전: 빈 옷걸이</sub></td>
 </tr>
 </table>
@@ -45,6 +46,16 @@
 
 **납작형**<br>
 <img src="docs/images/size-flat.png" width="260" alt="납작형">
+
+## 날씨 효과
+
+| 예보 | 옷 뒤 배경 |
+|---|---|
+| 비 | 빗방울과 빗줄기 |
+| 눈 | 눈송이 |
+| 비와 눈 | 빗방울과 눈송이를 나눠 배치 |
+
+효과는 옷 종류와 상관없이 표시됨. 비와 눈이 섞인 날의 안내 문구에는 둘 중 하나만 적힘.
 
 ## 옷차림 결정 기준
 
