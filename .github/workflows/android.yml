@@ -57,9 +57,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$KEYSTORE_FILE" ]; then
-            gh release create "$GITHUB_REF_NAME" dist/outfit-today.apk --title "Outfit Today $GITHUB_REF_NAME" \
-              --notes "Download outfit-today.apk on your Android phone (Android 8 or later) and open it. See the README for the steps."
+            title="Outfit Today $GITHUB_REF_NAME"
+            flag="--prerelease=false"
+            notes="Download outfit-today.apk on your Android phone (Android 8 or later) and open it. See the README for the steps."
           else
-            gh release create "$GITHUB_REF_NAME" dist/outfit-today.apk --prerelease --title "Outfit Today $GITHUB_REF_NAME (test build)" \
-              --notes "Test build for Android 8 or later, signed with a temporary key: to install a later version, remove this one first. See the README for the steps."
+            title="Outfit Today $GITHUB_REF_NAME (test build)"
+            flag="--prerelease"
+            notes="Test build for Android 8 or later, signed with a temporary key: to install a later version, remove this one first. See the README for the steps."
+          fi
+          # A release made on the GitHub website is there already: add the APK to it
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/outfit-today.apk --clobber
+            gh release edit "$GITHUB_REF_NAME" "$flag"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/outfit-today.apk "$flag" --title "$title" --notes "$notes"
           fi

@@ -26,7 +26,7 @@ Choose one of the two.
 
 - The forecast is fetched about every 30 minutes; battery saving can delay it.
 - To have the widget follow you, also tap **Allow all the time** in the app. Without it, the location is updated only when you open the app.
-- This APK is a **test build** signed with a temporary key: to install a newer version, remove the old app first.
+- A release marked **Pre-release** is a test build signed with a temporary key: to install a newer version, remove the old app first.
 - Drawing and behavior are checked by automated tests. It has **not yet been tried on a real phone**.
 
 ### With Claude
