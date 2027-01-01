@@ -695,7 +695,7 @@ private fun Pen.flat(w: Float, h: Float, o: Sheet, unit: Float) {
 /** The frames: width, least and most height, in dp. */
 fun frameName(w: Float, h: Float): String = when {
     h < 135 && w > 1.6f * h -> "flat"
-    w < (if (w > 1.6f * h) 285 else 300) -> if (h > 1.5f * w) "tall" else "small"
+    (if (w > 1.6f * h) 285 else 300) > w -> if (h > 1.5f * w) "tall" else "small"
     h > 0.72f * w -> "large"
     else -> "wide"
 }
