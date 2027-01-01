@@ -97,6 +97,9 @@ class AppTest {
         keepForecast()
         val manager = AppWidgetManager.getInstance(context)
         val id = shadowOf(manager).createWidget(OutfitWidget::class.java, R.layout.widget)
+        // onUpdate draws on a thread of its own. Wait, so that 2 threads don't fill the test's view at once
+        Thread.sleep(3000)
+        assertNotNull(shadowOf(manager).getViewFor(id).findViewById<ImageView>(R.id.picture).drawable)
         Refresh.draw(context, intArrayOf(id))
         val picture = shadowOf(manager).getViewFor(id).findViewById<ImageView>(R.id.picture)
         assertNotNull(picture.drawable)

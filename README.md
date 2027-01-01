@@ -2,13 +2,36 @@
 
 **English** | [한국어](README.ko.md)
 
-An Android home screen widget that shows what to wear today as a garment on a hanger, based on the weather and fine dust. The widget's on-screen text is Korean.
+An Android home screen widget that shows what to wear today as a garment on a hanger, based on the weather and fine dust. The Claude widget's text is Korean; the APK app shows Korean or English, following the phone.
 
 **[How to install](#install)**
 
 ## Install
 
-There is no APK. A widget made with Claude [can't be shared directly](https://support.claude.com/en/articles/18999073-make-your-own-home-screen-widgets-with-claude-for-android), so you ask Claude to make your own copy from this code.
+Choose one of the two.
+
+| | APK app | Claude widget |
+|---|---|---|
+| Claude plan | Not needed | Pro, Max or Ultra |
+| Android | 8 or later | 12 or later |
+| Language | Korean or English, following the phone | Korean (ask Claude to change it) |
+| Place | City search or current location, in the app | Tell Claude your city |
+
+### APK (no Claude needed)
+
+1. On your phone, open [Releases](https://github.com/agicict/weather-outfit-widget/releases) and download `outfit-today.apk`.
+2. Open the file. If asked, allow installing **unknown apps**. Play Protect may show a warning.
+3. Open **Outfit Today**, then search for a city or turn on **Use my location**. It starts with Seoul.
+4. Tap **Add the widget to the home screen**. Resize it on the home screen.
+
+- The forecast is fetched about every 30 minutes; battery saving can delay it.
+- To have the widget follow you, also tap **Allow all the time** in the app. Without it, the location is updated only when you open the app.
+- This APK is a **test build** signed with a temporary key: to install a newer version, remove the old app first.
+- Drawing and behavior are checked by automated tests. It has **not yet been tried on a real phone**.
+
+### With Claude
+
+A widget made with Claude [can't be shared directly](https://support.claude.com/en/articles/18999073-make-your-own-home-screen-widgets-with-claude-for-android), so you ask Claude to make your own copy from this code.
 
 **You need**
 
@@ -107,25 +130,37 @@ Based on the *feels-like* temperature, using the average of the 3 coldest hours 
 
 "Windy" means gusts of 55 km/h or more. An hour counts as wet at 50% precipitation probability, or 25% when rain or snow is forecast.
 
-## Usage
+## Code
 
-- This is source code for the Claude Android app's widget runtime. It is **not** a standalone Android app and does not build into an APK.
-- The location is set to Seoul City Hall. To change it, tell Claude your city when you install it, or edit `PLACE` in `widget.js`.
-- Text and thresholds are in `WORDS`, `LIMITS` and `TIMES` in `widget.js`.
+- `widget.js` is source code for the Claude Android app's widget runtime. The location is set to Seoul City Hall; text and thresholds are in `WORDS`, `LIMITS` and `TIMES`.
+- `android/` is a standalone app with the same drawing and rules ported to Kotlin. It uses no Play Services and no libraries beyond Kotlin's own.
 
 | File | Content |
 |---|---|
 | `widget.js` | Drawing, data loading and outfit rules |
 | `widget.json` | Widget metadata |
+| `android/` | APK app source and tests |
+| `.github/workflows/android.yml` | APK build and release |
 | `docs/images/` | Example renders |
+
+### Build the APK yourself
+
+You need JDK 17, Android SDK 35 and Gradle 8.11.1.
+
+```
+gradle -p android testDebugUnitTest assembleRelease
+```
+
+To sign with your own key, set `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. For GitHub builds, put the key file as base64 in the `KEYSTORE_BASE64` secret instead of `KEYSTORE_FILE`. Never commit the key file.
 
 ## Data and attribution
 
 - [Weather data by Open-Meteo.com](https://open-meteo.com/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The widget converts the values into outfit advice.
 - Air quality: Copernicus Atmosphere Monitoring Service (CAMS) data through the [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api).
 - The free Open-Meteo API is for non-commercial use ([terms](https://open-meteo.com/en/terms)).
-- The widget screen itself shows no attribution. Add it if you distribute the widget to others.
+- The APK app shows the attribution on its screen. The `widget.js` widget shows none; add it if you distribute that widget to others.
+- The APK app sends the place's coordinates (rounded to about 1 km) to Open-Meteo, and uses the phone's geocoding service for city search and place names. It has no server, account, ads or tracking.
 
 ## License
 
-[MIT](LICENSE), with exclusions listed at the top of the license file (common widget wrapper and weather data). Created with Claude.
+[MIT](LICENSE), with exclusions listed at the top of the license file (common widget wrapper, the code that follows it, and weather data). Created with Claude.

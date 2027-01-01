@@ -8,7 +8,30 @@
 
 ## 설치 방법
 
-APK 파일은 없음. Claude로 만든 위젯은 [직접 공유할 수 없어서](https://support.claude.com/ko/articles/18999073), 각자 이 코드를 Claude에게 주고 자기 위젯을 만들어야 함.
+두 가지 중 하나를 고름.
+
+| | APK 앱 | Claude 위젯 |
+|---|---|---|
+| Claude 요금제 | 필요 없음 | Pro, Max, Ultra |
+| Android | 8 이상 | 12 이상 |
+| 글자 | 휴대폰 언어에 따라 한국어·영어 | 한국어 (바꾸려면 Claude에게 요청) |
+| 지역 | 앱에서 도시 검색 또는 현재 위치 | 설치할 때 도시를 말함 |
+
+### APK로 설치 (Claude 없이)
+
+1. 휴대폰에서 [Releases](https://github.com/agicict/weather-outfit-widget/releases) 페이지를 열고 `outfit-today.apk` 내려받기.
+2. 내려받은 파일 열기. **출처를 알 수 없는 앱** 설치를 허용하라고 하면 허용. Play 프로텍트 경고가 나올 수 있음.
+3. **오늘의 옷차림** 앱을 열고 도시를 검색하거나 **현재 위치 사용** 켜기. 처음 지역은 서울.
+4. **홈 화면에 위젯 추가** 누르기. 위젯 크기는 홈 화면에서 조절.
+
+- 약 30분마다 새로 받음. 배터리 절약 상태에서는 늦어질 수 있음.
+- 현재 위치를 따라가게 하려면 앱에서 **위치 항상 허용**까지 눌러야 함. 누르지 않으면 앱을 열 때만 위치를 갱신함.
+- 지금 APK는 임시 키로 서명한 **시험판**. 새 버전을 설치하려면 기존 앱을 먼저 삭제해야 함.
+- 자동 테스트로 그림과 동작을 확인했으며, **실제 휴대폰에서는 아직 시험하지 않았음**.
+
+### Claude로 만들기
+
+Claude로 만든 위젯은 [직접 공유할 수 없어서](https://support.claude.com/ko/articles/18999073), 각자 이 코드를 Claude에게 주고 자기 위젯을 만들어야 함.
 
 **필요한 것**
 
@@ -107,25 +130,37 @@ APK 파일은 없음. Claude로 만든 위젯은 [직접 공유할 수 없어서
 
 강풍은 돌풍 55 km/h 이상. 강수확률 50% 이상(비·눈 예보가 있으면 25% 이상)인 시간을 눈비 오는 시간으로 봄.
 
-## 사용
+## 코드 구성
 
-- Claude 안드로이드 앱의 위젯 실행 환경용 소스 코드임. 단독 안드로이드 앱이 **아니며** APK로 빌드되지 않음.
-- 위치는 서울 시청으로 설정돼 있음. 바꾸려면 설치할 때 Claude에게 도시를 말하거나 `widget.js`의 `PLACE`를 수정.
-- 문구와 기준값은 `widget.js`의 `WORDS`, `LIMITS`, `TIMES`에 있음.
+- `widget.js`는 Claude 안드로이드 앱의 위젯 실행 환경용 코드. 위치는 서울 시청으로 설정돼 있고, 문구와 기준값은 `WORDS`, `LIMITS`, `TIMES`에 있음.
+- `android/`는 같은 그림과 규칙을 Kotlin으로 옮긴 독립 앱. Play 서비스와 외부 라이브러리를 쓰지 않음(Kotlin 기본 라이브러리만 사용).
 
 | 파일 | 내용 |
 |---|---|
 | `widget.js` | 그리기, 데이터 수신, 옷차림 규칙 |
 | `widget.json` | 위젯 메타데이터 |
+| `android/` | APK 앱 소스와 테스트 |
+| `.github/workflows/android.yml` | APK 빌드와 릴리스 |
 | `docs/images/` | 예시 이미지 |
+
+### APK 직접 빌드
+
+JDK 17, Android SDK 35, Gradle 8.11.1이 필요함.
+
+```
+gradle -p android testDebugUnitTest assembleRelease
+```
+
+자기 키로 서명하려면 환경변수 `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`를 설정. GitHub에서 빌드할 때는 `KEYSTORE_FILE` 대신 키 파일을 base64로 바꾼 값을 `KEYSTORE_BASE64` 시크릿에 넣음. 키 파일은 저장소에 올리지 말 것.
 
 ## 데이터 출처
 
 - [Weather data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 위젯은 이 값을 옷차림 안내로 가공함.
 - 대기질: [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api)를 통한 Copernicus Atmosphere Monitoring Service (CAMS) 데이터.
 - Open-Meteo 무료 API는 비상업 용도용임 ([약관](https://open-meteo.com/en/terms)).
-- 위젯 화면에는 출처 표시가 없음. 다른 사람에게 배포하려면 추가해야 함.
+- APK 앱은 앱 화면에 출처를 표시함. `widget.js` 위젯 화면에는 출처 표시가 없으므로, 다른 사람에게 배포하려면 추가해야 함.
+- APK 앱은 지역 좌표(약 1km 단위로 반올림)를 Open-Meteo에 보내고, 도시 검색과 지명에는 휴대폰의 지오코딩 서비스를 씀. 자체 서버·계정·광고·추적은 없음.
 
 ## 라이선스
 
-[MIT](LICENSE). 단, 라이선스 파일 맨 위에 적은 항목(위젯 공통 틀, 날씨 데이터)은 제외. Claude로 제작.
+[MIT](LICENSE). 단, 라이선스 파일 맨 위에 적은 항목(위젯 공통 틀과 이를 따른 코드, 날씨 데이터)은 제외. Claude로 제작.

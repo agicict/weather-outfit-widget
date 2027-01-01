@@ -38,7 +38,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          LIVE: '1'
+          # The tests that ask the real weather services run only when started by hand
+          LIVE: ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/android-app') && '1' || '0' }}
         run: |
           set -o pipefail
           gradle -p android testDebugUnitTest assembleRelease 2>&1 | tee build.log
