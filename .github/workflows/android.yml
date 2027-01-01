@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [main, android-app]
+    branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
     tags: ['v*']
   workflow_dispatch:
@@ -39,7 +39,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           # The tests that ask the real weather services run only when started by hand
-          LIVE: ${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/android-app') && '1' || '0' }}
+          LIVE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: |
           set -o pipefail
           gradle -p android testDebugUnitTest assembleRelease 2>&1 | tee build.log
@@ -63,20 +63,3 @@ jobs:
             gh release create "$GITHUB_REF_NAME" dist/outfit-today.apk --prerelease --title "Outfit Today $GITHUB_REF_NAME (test build)" \
               --notes "Test build for Android 8 or later, signed with a temporary key: to install a later version, remove this one first. See the README for the steps."
           fi
-
-      # TEMPORARY, removed before merging: hands the log and the test pictures back
-      - name: Build output to a branch
-        if: always() && github.ref == 'refs/heads/android-app'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/out"
-          cp build.log "$RUNNER_TEMP/out/" || true
-          cp android/app/build/renders/*.png "$RUNNER_TEMP/out/" || true
-          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/" || true
-          cd "$RUNNER_TEMP/out"
-          git init -q
-          git checkout -q -b ci-output
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build output"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ci-output
