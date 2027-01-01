@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">오늘의 옷차림</string>
+    <string name="widget_description">예보를 보고 오늘 입을 옷을 알려줍니다</string>
+    <string name="default_place">서울</string>
+    <string name="my_location">현재 위치</string>
+    <string name="section_place">지역</string>
+    <string name="use_location">현재 위치 사용</string>
+    <string name="allow_always_why">지금은 이 앱이 열려 있을 때만 위치를 읽습니다. 위젯이 이동한 곳을 따라가게 하려면 다음 화면에서 ‘항상 허용’을 고르세요.</string>
+    <string name="allow_always">위치 항상 허용</string>
+    <string name="city_hint">도시 이름</string>
+    <string name="search">검색</string>
+    <string name="no_result">찾은 곳이 없습니다</string>
+    <string name="location_denied">위치 권한이 없습니다. 도시를 검색해서 고르세요.</string>
+    <string name="location_failed">위치를 읽지 못했습니다. 휴대폰의 위치 기능이 켜져 있는지 확인하세요.</string>
+    <string name="section_unit">온도 단위</string>
+    <string name="unit_auto">자동</string>
+    <string name="refresh_now">지금 새로고침</string>
+    <string name="refreshed">새로 받았습니다</string>
+    <string name="refresh_failed">예보를 받지 못했습니다. 인터넷 연결을 확인하세요.</string>
+    <string name="add_widget">홈 화면에 위젯 추가</string>
+    <string name="add_widget_manual">홈 화면을 길게 누른 뒤 위젯 → 오늘의 옷차림을 고르세요.</string>
+    <string name="waiting_first">%1$s · 아직 예보 없음</string>
+    <string name="updated_at">%1$s · %2$s에 받음</string>
+    <string name="ago">%1$d시간 전</string>
+    <string name="spoken_about">%1$s 오늘의 옷차림</string>
+    <string name="spoken_now">현재 %1$s</string>
+    <string name="spoken_extras">챙길 것: %1$s</string>
+    <string name="umbrella">우산</string>
+    <string name="scarf">목도리</string>
+    <string name="beanie">비니</string>
+    <string name="sunglasses">선글라스</string>
+    <string name="gasmask">방독면 마스크</string>
+    <string name="credits">Weather data by Open-Meteo.com (CC BY 4.0), https://open-meteo.com\n미세먼지 자료: CAMS (Open-Meteo 경유)\n\n예보를 받기 위해 지역 좌표(약 1km 단위로 반올림)를 Open-Meteo에 보냅니다. 도시 검색과 지명은 휴대폰의 지오코딩 서비스를 씁니다. 자체 서버, 계정, 광고, 추적은 없습니다.</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Outfit Today</string>
+    <string name="widget_description">What to wear today, from the forecast</string>
+    <string name="default_place">Seoul</string>
+    <string name="my_location">My location</string>
+    <string name="section_place">Place</string>
+    <string name="use_location">Use my location</string>
+    <string name="allow_always_why">Now the location is read only while this app is open. To let the widget follow you, choose “Allow all the time” on the next screen.</string>
+    <string name="allow_always">Allow all the time</string>
+    <string name="city_hint">City name</string>
+    <string name="search">Search</string>
+    <string name="no_result">No place found</string>
+    <string name="location_denied">Location was not allowed. Search for a city instead.</string>
+    <string name="location_failed">Could not read the location. Check that location is turned on.</string>
+    <string name="section_unit">Temperature unit</string>
+    <string name="unit_auto">Automatic</string>
+    <string name="refresh_now">Refresh now</string>
+    <string name="refreshed">Updated</string>
+    <string name="refresh_failed">Could not get the forecast. Check the connection.</string>
+    <string name="add_widget">Add the widget to the home screen</string>
+    <string name="add_widget_manual">Touch and hold the home screen, then choose Widgets → Outfit Today.</string>
+    <string name="waiting_first">%1$s · no forecast yet</string>
+    <string name="updated_at">%1$s · updated %2$s</string>
+    <string name="ago">%1$d hr ago</string>
+    <string name="spoken_about">Outfit for %1$s</string>
+    <string name="spoken_now">Now %1$s</string>
+    <string name="spoken_extras">Take: %1$s</string>
+    <string name="umbrella">umbrella</string>
+    <string name="scarf">scarf</string>
+    <string name="beanie">beanie</string>
+    <string name="sunglasses">sunglasses</string>
+    <string name="gasmask">Gas mask</string>
+    <string name="credits">Weather data by Open-Meteo.com (CC BY 4.0), https://open-meteo.com\nAir quality from CAMS, through Open-Meteo.\n\nTo get the forecast, the place’s coordinates (rounded to about 1 km) are sent to Open-Meteo. City search and place names use your phone’s geocoding service. The app has no server, account, ads or tracking.</string>
+</resources>
