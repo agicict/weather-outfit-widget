@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [main]
+    branches: [main, android-app]
     paths: ['android/**', '.github/workflows/android.yml']
     tags: ['v*']
   workflow_dispatch:
@@ -72,3 +72,10 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/outfit-today.apk "$flag" --title "$title" --notes "$notes"
           fi
+      # TEMPORARY, on this branch only
+      - name: Build output to a branch
+        if: always() && github.ref == 'refs/heads/android-app'
+        run: |
+          mkdir -p /tmp/out && cp build.log /tmp/out/ 2>/dev/null; cp android/app/build/renders/*.png /tmp/out/ 2>/dev/null
+          cd /tmp/out && git init -q && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:ci-output
