@@ -335,18 +335,31 @@ const EXTRA = {
   },
 };
 
+// Rain and snow stay off the words. keep: boxes of words, in the units of the shapes. A shape on one moves up or aside,
+// whichever is shortest, and stays on the card (lo to hi). l, t, r, b: how far it reaches from fx, fy
+function clear(keep, lo, hi, fx, fy, l, t, r, b) {
+  for (const [x0, y0, x1, y1] of keep) {
+    if (fx + r <= x0 || fx - l >= x1 || fy + b <= y0 || fy - t >= y1) continue;
+    const up = fy + b - y0, left = fx + r - x0, right = x1 - (fx - l);
+    const west = fx - left - l * .7 >= lo ? left : Infinity, east = fx + right + r * .7 <= hi ? right : Infinity, least = Math.min(up, west, east);
+    if (least === up) fy -= up; else fx += least === west ? -left : right;
+  }
+  return [fx, fy];
+}
+
 // Falling snow, behind the clothes: x from the hanger, y below the rail, radius
 const FLAKES = [[-58,63,11],[-63,101,12],[63,54,12],[62,101,10],
   [-49,84,4],[-46,109,4],[33,11,3],[63,28,4],[60,79,4.5],[41,114,3]];
-function snowfall(c, x, y, s, w, mix) {
+function snowfall(c, x, y, s, w, mix, keep) {
   c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
   for (const [at0, fy, r] of FLAKES.filter((_, i) => !mix || (i < 4 ? i === 0 || i === 3 : i % 2 === 0))) {
     // kept on the card: at most 30% of the radius past an edge
-    const fx = Math.min(Math.max(at0, r * .7 - x / s), (w - x) / s - r * .7);
+    const held = Math.min(Math.max(at0, r * .7 - x / s), (w - x) / s - r * .7);
+    const [fx, y0] = clear(keep, -x / s, (w - x) / s, held, fy, r, r, r, r);
     let q = "";
     for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3, at = (d, t, b = a) => `${fx + Math.cos(a) * d + Math.cos(b) * t} ${fy + Math.sin(a) * d + Math.sin(b) * t}`;
-      q += `M${fx} ${fy}L${at(r, 0)}M${at(r * .55, r * .35, a + .8)}L${at(r * .55, 0)}L${at(r * .55, r * .35, a - .8)}`;
+      const a = i * Math.PI / 3, at = (d, t, b = a) => `${fx + Math.cos(a) * d + Math.cos(b) * t} ${y0 + Math.sin(a) * d + Math.sin(b) * t}`;
+      q += `M${fx} ${y0}L${at(r, 0)}M${at(r * .55, r * .35, a + .8)}L${at(r * .55, 0)}L${at(r * .55, r * .35, a - .8)}`;
     }
     line(c, q, "#5E8CC7", r * .36); line(c, q, "#FFFFFF", r * .17);
   }
@@ -357,15 +370,15 @@ function snowfall(c, x, y, s, w, mix) {
 const DROPS = [[-61,57,7],[-66,99,7.5],[71,47,7],[70,94,7.5]];
 const STREAKS = [[-45,24,11],[-53,75,13],[-69,70,12],[-46,95,11],[40,14,10],[72,16,12],[70,66,13],[47,111,11],[61,117,9]];
 const SLANT = .22;
-function rainfall(c, x, y, s, w, mix) {
+function rainfall(c, x, y, s, w, mix, keep) {
   const held = (at, r) => Math.min(Math.max(at, r * .7 - x / s), (w - x) / s - r * .7);
   c.save(); c.translate(x, y); c.scale(s, s); c.lineCap = "round";
   for (const [at, fy, n] of STREAKS.filter((_, i) => !mix || i % 2 === 1)) {
-    const fx = held(at, n * SLANT);
-    line(c, `M${fx} ${fy}l${-n * SLANT} ${n}`, "#4E86C4", 2.2);
+    const [fx, y0] = clear(keep, -x / s, (w - x) / s, held(at, n * SLANT), fy, n * SLANT, 0, 0, n);
+    line(c, `M${fx} ${y0}l${-n * SLANT} ${n}`, "#4E86C4", 2.2);
   }
   for (const [at, fy, r] of DROPS.filter((_, i) => !mix || i === 1 || i === 2)) {
-    c.save(); c.translate(held(at, r), fy); c.rotate(SLANT);
+    c.save(); c.translate(...clear(keep, -x / s, (w - x) / s, held(at, r), fy, r, 2.2 * r, r, r)); c.rotate(SLANT);
     const q = new Path2D();
     q.moveTo(0, -2.2 * r);
     q.bezierCurveTo(.25 * r, -1.5 * r, r, -.75 * r, r, 0);
@@ -380,7 +393,7 @@ function rainfall(c, x, y, s, w, mix) {
 }
 
 // The scene: ground, rail, garment and extras in 1 shadow
-function scene(c, w, h, d, o, x, y, s) {
+function scene(c, w, h, d, o, x, y, s, words = []) {
   const cx = o.X(x), mix = wallOf(d);
   const g = c.createRadialGradient(w * .2, 0, 0, w * .2, 0, Math.hypot(w, h) * .8);
   g.addColorStop(0, `rgb(${mix.map(a => Math.round(a * .45 + 140))})`); g.addColorStop(1, `rgb(${mix})`);
@@ -388,8 +401,9 @@ function scene(c, w, h, d, o, x, y, s) {
   for (let i = 40; i >= 0; i -= 4) { c.globalAlpha = i ? .24 : 1; c.fillRect(-i, -i, w + 2 * i, h + 2 * i); }
   const dk = a => `rgba(${mix.map(q => Math.round(q * .5))},${a})`, bar = (q, n, ...k) => { c.fillStyle = lin(c, 0, q, 0, q + n, ...k); c.fillRect(-40, q, w + 80, n); };
   bar(y + s, 12 * s, dk(.05), dk(.26), dk(.08), dk(0)); bar(y - 1.8 * s, 3.6 * s, "#8296BA", "#3A4E76", "#1F2D4C");
-  d.snow && snowfall(c, cx, y, s, w, d.rain);
-  d.rain && rainfall(c, cx, y, s, w, d.snow);
+  const keep = words.map(([x0, y0, x1, y1]) => [(o.X(o.v > 0 ? x0 : x1) - 5 - cx) / s, (y0 - 3 - y) / s, (o.X(o.v > 0 ? x1 : x0) + 5 - cx) / s, (y1 - y) / s]);
+  d.snow && snowfall(c, cx, y, s, w, d.rain, keep);
+  d.rain && rainfall(c, cx, y, s, w, d.snow, keep);
   c.layer({ shadowColor: dk(.42), shadowBlur: 7 * s, shadowOffsetX: 4.5 * s, shadowOffsetY: 6 * s }, () => {
     const has = n => d.extras.includes(n), put = (n, q, u = 0) => { c.save(); c.translate(cx + q * o.v * s, y + u * s); c.scale(s, s); (EXTRA[n] || GARMENT[n] || bare)(c, d.main); c.restore(); };
     has("umbrella") && put("umbrella", 55);
@@ -446,6 +460,10 @@ function town(c, o, d, s, x, y, w) {
   f.L[0] += age;
   say(c, o, f, x, y, w, SOFT);
 }
+// The box of some texts: from x, between y0 and y1, as wide as the widest of them
+const box = (c, x, y0, y1, ...fits) => [x, y0, x + Math.max(0, ...fits.flatMap(f => f.L.map(q => span(c, q, f.s, f.b)))), y1];
+const dusted = d => ({ s: 13, b: 700, L: (d.dust || []).map(q => q.t) });
+
 // What all frames share: side of the words, large words, reach of the art
 function side(w, d) {
   const r = d.rtl, on = GARMENT[d.main], ext = d.extras.includes("umbrella") ? 63 : on ? 54 : 37;
@@ -461,7 +479,7 @@ const line1 = (c, t, w, max) => fit(c, t, w, max, 12, 12, 600, 0);
 function small(c, w, h, d) {
   const o = side(w, d), cw = w - 32, a = fit(c, o.big, cw, 22, 13, 13), n = line1(c, d.note, cw, 13);
   const s = Math.min((h - 88 - a.cap) / o.len, w / 138 * o.k);
-  scene(c, w, h, d, o, Math.min(w * .6, w - 9 - o.ext * s), 10, s);
+  scene(c, w, h, d, o, Math.min(w * .6, w - 9 - o.ext * s), 10, s, [box(c, 16, h - 64 - a.up - a.s * .85, h, a, n, dusted(d))]);
   heat(c, o, 50, 21, 16, 16, 35);
   say(c, o, a, 16, h - 64 - a.up, cw);
   say(c, o, n, 16, h - 48, cw, SOFT);
@@ -471,7 +489,7 @@ function small(c, w, h, d) {
 function wide(c, w, h, d) {
   const o = side(w, d), cw = 133, s = Math.min((h - 30) / o.len, 1.5 * o.k), n = line1(c, d.note, cw, 14);
   const t = Math.min(24, h * .14), top = 12 + t, a = fit(c, o.big, cw, 24, 13, 13);
-  scene(c, w, h, d, o, w - 16 - o.ext * s, 15, s);
+  scene(c, w, h, d, o, w - 16 - o.ext * s, 15, s, [box(c, 18, h - 70 - a.up - a.low - a.s * .85, h, a, n, dusted(d)), box(c, 18, top + 7, top + 24, { s: 13, b: 600, L: [d.place + (d.age && " · " + d.age)] })]);
   heat(c, o, 90, t | 0, 18, 18, top + 3);
   town(c, o, d, 13, 18, top + 20, cw);
   say(c, o, a, 18, h - 70 - a.up - a.low, cw);
@@ -482,7 +500,9 @@ function wide(c, w, h, d) {
 function large(c, w, h, d) {
   const o = side(w, d), hi = h > 350, cw = d.parts.length ? 198 : w - 40, a = fit(c, o.big, cw, hi ? 46 : 36, 13, 18), n = line1(c, d.note, cw, 16);
   const y = h * .06, top = h - 86 - a.up - a.low, s = Math.min((top - y - a.cap - 28) / o.len, 2.2 * o.k);
-  scene(c, w, h, d, o, Math.min(w * .6, w - 14 - o.ext * s), y, s);
+  scene(c, w, h, d, o, Math.min(w * .6, w - 14 - o.ext * s), y, s, [box(c, 20, top - a.s * .85, h, a, n, dusted(d)),
+    box(c, 20, top - a.cap - 23, top - a.cap - 6, { s: 15, b: 600, L: [d.place + (d.age && " · " + d.age)] }),
+    ...d.parts.length ? [[w - 110, h - 36 - (d.parts.length - 1) * 24, w - 20, h]] : []]);
   heat(c, o, 96, 40, 24, 20, y + 45);
   town(c, o, d, 15, 20, top - a.cap - 10, cw);
   say(c, o, a, 20, top, cw);
@@ -500,7 +520,7 @@ function large(c, w, h, d) {
 function tall(c, w, h, d) {
   const o = side(w, d), cw = w - 32, a = fit(c, o.big, cw, h > 350 ? 40 : 30, 13, 13), n = d.parts.length ? 44 : 0, f2 = line1(c, d.note, cw, 15);
   const y = h * .055, top = h - n - 72 - a.up - a.low, s = Math.min((top - y - a.cap - 28) / o.len, w / 134 * o.k);
-  scene(c, w, h, d, o, Math.min(w * .6, w - 9 - o.ext * s), y, s);
+  scene(c, w, h, d, o, Math.min(w * .6, w - 9 - o.ext * s), y, s, [box(c, 16, top - a.s * .85, h, a, f2, dusted(d)), box(c, 16, top - a.cap - 22, top - a.cap - 5, { s: 14, b: 600, L: [d.place + (d.age && " · " + d.age)] })]);
   heat(c, o, 50, 21, 16, 16, y + 26);
   town(c, o, d, 14, 16, top - a.cap - 9, cw);
   say(c, o, a, 16, top, cw);

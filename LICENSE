@@ -1,6 +1,6 @@
 SCOPE OF THIS LICENSE
 The MIT License below does NOT cover:
-  1. The common widget wrapper in widget.js (lines 1-4 and 531-557), which
+  1. The common widget wrapper in widget.js (lines 1-4 and 551-577), which
      appears to come from the Claude app's widget template, and the Kotlin code
      that follows it in android/.../Art.kt (frameName, FRAMES and Pen.widget).
   2. Weather and air-quality data fetched at run time, which is provided under

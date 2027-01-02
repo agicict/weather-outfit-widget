@@ -433,6 +433,24 @@ private fun Pen.sunglasses() = saved {
     line("M-2.4 -2.6Q0 -4.4 2.4 -2.6", INK, 1.9f)
 }
 
+// Rain and snow stay off the words. keep: boxes of words (left, top, right, bottom) in the units of the shapes.
+// A shape on one moves up or aside, whichever is shortest, and stays on the card (lo to hi). l, t, r, b: its reach
+private fun clear(keep: List<FloatArray>, lo: Float, hi: Float, x: Float, y: Float, l: Float, t: Float, r: Float, b: Float): Pair<Float, Float> {
+    var fx = x
+    var fy = y
+    for ((x0, y0, x1, y1) in keep) {
+        if (fx + r <= x0 || fx - l >= x1 || fy + b <= y0 || fy - t >= y1) continue
+        val up = fy + b - y0
+        val left = fx + r - x0
+        val right = x1 - (fx - l)
+        val west = if (fx - left - l * 0.7f >= lo) left else Float.POSITIVE_INFINITY
+        val east = if (fx + right + r * 0.7f <= hi) right else Float.POSITIVE_INFINITY
+        val least = minOf(up, west, east)
+        if (least == up) fy -= up else fx += if (least == west) -left else right
+    }
+    return fx to fy
+}
+
 // Falling snow, behind the clothes: x from the hanger, y below the rail, radius
 private val FLAKES = arrayOf(
     floatArrayOf(-58f, 63f, 11f), floatArrayOf(-63f, 101f, 12f), floatArrayOf(63f, 54f, 12f), floatArrayOf(62f, 101f, 10f),
@@ -440,12 +458,13 @@ private val FLAKES = arrayOf(
     floatArrayOf(60f, 79f, 4.5f), floatArrayOf(41f, 114f, 3f),
 )
 
-private fun Pen.snowfall(x: Float, y: Float, s: Float, w: Float, mix: Boolean) = saved {
+private fun Pen.snowfall(x: Float, y: Float, s: Float, w: Float, mix: Boolean, keep: List<FloatArray>) = saved {
     translate(x, y); scale(s); roundCap = true
-    FLAKES.forEachIndexed { i, (at0, fy, r) ->
+    FLAKES.forEachIndexed { i, (at0, at1, r) ->
         if (mix && !(if (i < 4) i == 0 || i == 3 else i % 2 == 0)) return@forEachIndexed
         // kept on the card: at most 30% of the radius past an edge
-        val fx = min(max(at0, r * 0.7f - x / s), (w - x) / s - r * 0.7f)
+        val held = min(max(at0, r * 0.7f - x / s), (w - x) / s - r * 0.7f)
+        val (fx, fy) = clear(keep, -x / s, (w - x) / s, held, at1, r, r, r, r)
         val q = Path()
         for (n in 0 until 6) {
             val a = n * Math.PI.toFloat() / 3
@@ -468,18 +487,19 @@ private val STREAKS = arrayOf(
 )
 private const val SLANT = 0.22f
 
-private fun Pen.rainfall(x: Float, y: Float, s: Float, w: Float, mix: Boolean) = saved {
+private fun Pen.rainfall(x: Float, y: Float, s: Float, w: Float, mix: Boolean, keep: List<FloatArray>) = saved {
     fun held(at: Float, r: Float) = min(max(at, r * 0.7f - x / s), (w - x) / s - r * 0.7f)
     translate(x, y); scale(s); roundCap = true
-    STREAKS.forEachIndexed { i, (at, fy, n) ->
+    STREAKS.forEachIndexed { i, (at, at1, n) ->
         if (mix && i % 2 != 1) return@forEachIndexed
-        val fx = held(at, n * SLANT)
+        val (fx, fy) = clear(keep, -x / s, (w - x) / s, held(at, n * SLANT), at1, n * SLANT, 0f, 0f, n)
         line(Path().apply { moveTo(fx, fy); rLineTo(-n * SLANT, n) }, "#4E86C4", 2.2f)
     }
     DROPS.forEachIndexed { i, (at, fy, r) ->
         if (mix && i != 1 && i != 2) return@forEachIndexed
         saved {
-            translate(held(at, r), fy); rotate(SLANT.toDouble())
+            val (fx, at1) = clear(keep, -x / s, (w - x) / s, held(at, r), fy, r, 2.2f * r, r, r)
+            translate(fx, at1); rotate(SLANT.toDouble())
             val q = Path()
             q.moveTo(0f, -2.2f * r)
             q.cubicTo(0.25f * r, -1.5f * r, r, -0.75f * r, r, 0f)
@@ -493,7 +513,7 @@ private fun Pen.rainfall(x: Float, y: Float, s: Float, w: Float, mix: Boolean) =
 }
 
 // The scene: ground, rail, garment and extras in 1 shadow. unit: pixels per dp of the frame
-private fun Pen.scene(w: Float, h: Float, d: Look, x: Float, y: Float, s: Float, unit: Float) {
+private fun Pen.scene(w: Float, h: Float, d: Look, x: Float, y: Float, s: Float, unit: Float, words: List<FloatArray> = emptyList()) {
     val mix = wallOf(d.warmth)
     val light = IntArray(3) { Math.round(mix[it] * 0.45 + 140).toInt() }
     val ground = radial(w * 0.2f, 0f, hypot(w, h) * 0.8f, rgba(light[0], light[1], light[2]), rgba(mix[0], mix[1], mix[2]))
@@ -507,8 +527,9 @@ private fun Pen.scene(w: Float, h: Float, d: Look, x: Float, y: Float, s: Float,
     fun bar(q: Float, n: Float, vararg k: Int) = rect(-40f, q, w + 80, n, lin(0f, q, 0f, q + n, *k))
     bar(y + s, 12 * s, dk(0.05), dk(0.26), dk(0.08), dk(0.0))
     bar(y - 1.8f * s, 3.6f * s, color("#8296BA"), color("#3A4E76"), color("#1F2D4C"))
-    if (d.snow) snowfall(x, y, s, w, d.rain)
-    if (d.rain) rainfall(x, y, s, w, d.snow)
+    val keep = words.map { floatArrayOf((it[0] - 5 - x) / s, (it[1] - 3 - y) / s, (it[2] + 5 - x) / s, (it[3] - y) / s) }
+    if (d.snow) snowfall(x, y, s, w, d.rain, keep)
+    if (d.rain) rainfall(x, y, s, w, d.snow, keep)
     layer(dk(0.42), 7 * s, 4.5f * s, 6 * s, unit) {
         fun put(q: Float, u: Float, draw: Pen.() -> Unit) = saved { translate(x + q * s, y + u * s); scale(s); draw() }
         if ("umbrella" in d.extras) put(55f, 0f) { umbrella() }
@@ -576,6 +597,15 @@ class Sheet(val look: Look, val age: String) {
     val k = if (known) 1f else 1.45f
 }
 
+// The box of some texts: from x, between y0 and y1, as wide as the widest of them
+private fun Pen.box(x: Float, y0: Float, y1: Float, vararg fits: Fit) =
+    floatArrayOf(x, y0, x + (fits.flatMap { f -> f.lines.map { measure(it, f.size, f.weight) } }.maxOrNull() ?: 0f), y1)
+
+private fun dusted(d: Look) = Fit(13f, d.dust.map { it.full }.toMutableList(), 700)
+
+private fun placed(o: Sheet, size: Float) =
+    Fit(size, mutableListOf(if (o.age.isEmpty()) o.look.place else "${o.look.place} · ${o.age}"), 600)
+
 // The place. Only the name is cut, never the age
 private fun Pen.town(o: Sheet, z: Int, x: Float, y: Float, w: Float) {
     if (o.look.advice.isEmpty()) return
@@ -598,7 +628,7 @@ private fun Pen.small(w: Float, h: Float, o: Sheet, unit: Float) {
     val a = fit(o.big, cw, 22, 13, 13)
     val n = line1(d.note, cw, 13)
     val s = min((h - 88 - a.cap) / o.len, w / 138 * o.k)
-    scene(w, h, d, min(w * 0.6f, w - 9 - o.ext * s), 10f, s, unit)
+    scene(w, h, d, min(w * 0.6f, w - 9 - o.ext * s), 10f, s, unit, listOf(box(16f, h - 64 - a.up - a.size * 0.85f, h, a, n, dusted(d))))
     heat(o.temp, 50f, 21, 16, 16f, 35f)
     say(a, 16f, h - 64 - a.up, cw)
     say(n, 16f, h - 48, cw, SOFT)
@@ -613,7 +643,7 @@ private fun Pen.wide(w: Float, h: Float, o: Sheet, unit: Float) {
     val t = min(24f, h * 0.14f)
     val top = 12 + t
     val a = fit(o.big, cw, 24, 13, 13)
-    scene(w, h, d, w - 16 - o.ext * s, 15f, s, unit)
+    scene(w, h, d, w - 16 - o.ext * s, 15f, s, unit, listOf(box(18f, h - 70 - a.up - a.size * 0.85f, h, a, n, dusted(d)), box(18f, top + 7, top + 24, placed(o, 13f))))
     heat(o.temp, 90f, t.toInt(), 18, 18f, top + 3)
     town(o, 13, 18f, top + 20, cw)
     say(a, 18f, h - 70 - a.up, cw)
@@ -630,7 +660,9 @@ private fun Pen.large(w: Float, h: Float, o: Sheet, unit: Float) {
     val y = h * 0.06f
     val top = h - 86 - a.up
     val s = min((top - y - a.cap - 28) / o.len, 2.2f * o.k)
-    scene(w, h, d, min(w * 0.6f, w - 14 - o.ext * s), y, s, unit)
+    val words = mutableListOf(box(20f, top - a.size * 0.85f, h, a, n, dusted(d)), box(20f, top - a.cap - 23, top - a.cap - 6, placed(o, 15f)))
+    if (d.parts.isNotEmpty()) words.add(floatArrayOf(w - 110, h - 36 - (d.parts.size - 1) * 24, w - 20, h))
+    scene(w, h, d, min(w * 0.6f, w - 14 - o.ext * s), y, s, unit, words)
     heat(o.temp, 96f, 40, 24, 20f, y + 45)
     town(o, 15, 20f, top - a.cap - 10, cw)
     say(a, 20f, top, cw)
@@ -657,7 +689,7 @@ private fun Pen.tall(w: Float, h: Float, o: Sheet, unit: Float) {
     val y = h * 0.055f
     val top = h - n - 72 - a.up
     val s = min((top - y - a.cap - 28) / o.len, w / 134 * o.k)
-    scene(w, h, d, min(w * 0.6f, w - 9 - o.ext * s), y, s, unit)
+    scene(w, h, d, min(w * 0.6f, w - 9 - o.ext * s), y, s, unit, listOf(box(16f, top - a.size * 0.85f, h, a, f2, dusted(d)), box(16f, top - a.cap - 22, top - a.cap - 5, placed(o, 14f))))
     heat(o.temp, 50f, 21, 16, 16f, y + 26)
     town(o, 14, 16f, top - a.cap - 9, cw)
     say(a, 16f, top, cw)
